@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>بُن القطار | ALKATAR - مسابقة عجلة الحظ</title>
+    
+    <!-- Meta tags for GitHub Pages and Social Media -->
+    <meta name="description" content="مسابقة عجلة الحظ الخاصة بمحامص بُن القطار - رحلة المحصول أمانة الكوب">
+    <meta property="og:title" content="بُن القطار | مسابقة عجلة الحظ">
+    <meta property="og:image" content="Asset 4@4x-8.png">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --brand-cream: #faeed6;
+            --brand-dark: #23352f;
+            --accent-gold: #d4af37; 
+        }
+
+        body { 
+            font-family: 'Cairo', sans-serif; 
+            background-color: var(--brand-dark); 
+            color: var(--brand-cream); 
+            scroll-behavior: smooth; 
+            overflow-x: hidden;
+            touch-action: manipulation;
+        }
+
+        .train-card {
+            background: rgba(250, 238, 214, 0.05);
+            border: 1px solid rgba(250, 238, 214, 0.2);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+
+        .wheel-container { 
+            position: relative; 
+            width: 280px; 
+            height: 280px; 
+            margin: 20px auto; 
+        }
+        @media (min-width: 400px) {
+            .wheel-container { width: 320px; height: 320px; }
+        }
+
+        #wheelCanvas { 
+            width: 100%; height: 100%; border-radius: 50%; 
+            border: 6px solid var(--brand-cream); 
+            box-shadow: 0 0 35px rgba(0,0,0,0.7);
+            transition: transform 4s cubic-bezier(0.15, 0, 0.15, 1); 
+        }
+        .wheel-pointer { 
+            position: absolute; top: -12px; left: 50%; transform: translateX(-50%); 
+            width: 40px; height: 40px; background: var(--brand-cream); 
+            clip-path: polygon(50% 100%, 0 0, 100% 0); z-index: 40; 
+            filter: drop-shadow(0 4px 4px rgba(0,0,0,0.5));
+        }
+
+        .wheel-center {
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            width: 70px; height: 70px; background: var(--brand-cream);
+            border-radius: 50%; z-index: 35; display: flex;
+            align-items: center; justify-content: center; border: 4px solid var(--brand-dark);
+        }
+        
+        .wheel-center img { width: 75%; height: auto; }
+
+        input { 
+            background: rgba(255,255,255,0.07) !important; 
+            color: var(--brand-cream) !important; 
+            border: 1px solid rgba(250, 238, 214, 0.3) !important; 
+            transition: all 0.3s ease;
+            appearance: none;
+            -webkit-appearance: none;
+        }
+        
+        input:focus {
+            border-color: var(--brand-cream) !important;
+            background: rgba(255,255,255,0.12) !important;
+            outline: none;
+        }
+
+        .btn-primary { 
+            background-color: var(--brand-cream); 
+            color: var(--brand-dark); 
+            font-weight: 900;
+            transition: transform 0.1s;
+            cursor: pointer;
+        }
+        .btn-primary:active { transform: scale(0.96); }
+
+        .loading-overlay {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.95);
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            z-index: 2000; visibility: hidden; opacity: 0;
+            transition: opacity 0.3s;
+        }
+        .loading-overlay.active { visibility: visible; opacity: 1; }
+
+        .logo-img { filter: drop-shadow(0 2px 4px rgba(0,0,0,0.2)); }
+    </style>
+</head>
+<body class="pb-12">
+
+    <div id="loader" class="loading-overlay">
+        <div class="text-center">
+            <div class="inline-block w-12 h-12 border-4 border-t-transparent border-[#faeed6] rounded-full animate-spin mb-4"></div>
+            <p id="loader-text">جاري التحقق...</p>
+        </div>
+    </div>
+
+    <!-- نافذة الترحيب -->
+    <div id="welcome-modal" class="fixed inset-0 flex items-center justify-center p-4 z-[500] backdrop-blur-md bg-black/40">
+        <div class="train-card p-8 md:p-10 rounded-[2.5rem] max-w-lg w-full text-center border-2 border-cream-200/30 relative">
+            <div class="mb-6 flex justify-center">
+                <img src="Asset 4@4x-8.png" class="w-40 md:w-48 h-auto logo-img" alt="بُن القطار">
+            </div>
+            <div class="space-y-4 text-sm md:text-base">
+                <h2 class="text-xl md:text-2xl font-black text-amber-100 mb-2 leading-tight">أهلاً بك في عالم "بُن القطار"</h2>
+                <p class="text-base opacity-90">شارك في <b>عجلة الحظ</b> واستمتع بفرصة الفوز بمحاصيلنا المختصة الفاخرة.</p>
+                <div class="h-px bg-white/10 w-24 mx-auto my-4"></div>
+                <p class="font-bold text-cream-200">رحلة الاحتراف من الحصاد إلى الكوب تبدأ الآن!</p>
+            </div>
+            <button onclick="document.getElementById('welcome-modal').style.display='none'" class="w-full mt-8 btn-primary py-4 rounded-2xl shadow-xl text-lg font-black hover:bg-[#fff7e6]">انطلق الآن</button>
+        </div>
+    </div>
+
+    <header class="pt-8 md:pt-12 pb-6 text-center">
+        <div class="flex justify-center mb-4">
+            <img src="Asset 4@4x-8.png" class="w-44 md:w-56 h-auto logo-img" alt="شعار بن القطار">
+        </div>
+        <p class="text-[10px] md:text-[12px] opacity-70 uppercase tracking-[0.3em] font-light">مذاق الأصالة من قلب القطار</p>
+    </header>
+
+    <main class="max-w-md mx-auto p-4 relative z-10">
+
+        <section id="user-info" class="space-y-6">
+            <div class="p-6 md:p-8 rounded-[2.5rem] train-card text-center relative overflow-hidden">
+                <h2 class="text-xl md:text-2xl font-black mb-3 leading-tight">بُن ومحامص القطار تتمنى لكم حظاً طيباً</h2>
+                <p class="text-amber-100 font-bold mb-6">استعد لتذوق التميز</p>
+                
+                <div class="space-y-4 text-right">
+                    <div>
+                        <label class="text-[11px] font-bold opacity-60 mr-2 mb-1 block">الاسم بالكامل</label>
+                        <input type="text" id="player-name" placeholder="أدخل اسمك هنا" class="w-full p-4 rounded-2xl text-center text-base">
+                    </div>
+                    <div>
+                        <label class="text-[11px] font-bold opacity-60 mr-2 mb-1 block">رقم الواتساب</label>
+                        <input type="tel" id="player-phone" placeholder="968XXXXXXXX" class="w-full p-4 rounded-2xl text-center text-base" dir="ltr">
+                    </div>
+                </div>
+                
+                <button onclick="showCodePrompt()" class="w-full mt-8 btn-primary py-4 md:py-5 rounded-2xl text-lg md:text-xl shadow-xl border-b-4 border-black/10">دخول ☕</button>
+            </div>
+        </section>
+
+        <!-- نافذة إدخال الكود -->
+        <div id="code-popup" class="fixed inset-0 flex items-center justify-center p-6 hidden z-[600] bg-black/90 backdrop-blur-sm">
+            <div class="train-card p-8 md:p-10 rounded-[2.5rem] w-full max-w-xs text-center border border-white/20 shadow-2xl">
+                <h3 class="text-xl font-bold mb-3">رمز الدخول</h3>
+                <p class="text-[12px] mb-6 opacity-80 text-amber-100">أدخل الرمز الموجود على عبوتك</p>
+                <input type="number" id="access-code" placeholder="----" class="w-full p-4 rounded-2xl text-center text-3xl font-black mb-6 tracking-[0.1em]">
+                <div class="flex flex-col gap-3">
+                     <button onclick="validateAndStart()" class="w-full btn-primary py-4 rounded-xl font-black text-lg">ابدأ وانطلق</button>
+                     <button onclick="hideCodePrompt()" class="w-full bg-white/5 py-3 rounded-xl font-bold opacity-60">عودة</button>
+                </div>
+            </div>
+        </div>
+
+        <section id="game" class="hidden text-center space-y-6">
+            <div class="p-6 md:p-8 rounded-[2.5rem] train-card border-cream-200/20 border relative">
+                <div class="mb-4">
+                    <span class="text-[10px] opacity-50 block mb-1">المسافر المحظوظ</span>
+                    <h2 id="display-name" class="text-xl md:text-2xl font-black text-amber-50"></h2>
+                </div>
+                <div class="wheel-container">
+                    <div class="wheel-pointer"></div>
+                    <div class="wheel-center">
+                        <img src="Asset 4@4x-8.png" alt="ALKATAR">
+                    </div>
+                    <canvas id="wheelCanvas" width="640" height="640"></canvas>
+                </div>
+                <div class="pt-4">
+                    <button id="spinBtn" onclick="spinWheel()" class="btn-primary w-full py-4 md:py-5 rounded-2xl text-xl md:text-2xl shadow-2xl border-b-4 border-black/20">انطلق! 🎡</button>
+                </div>
+                <div class="mt-6 flex justify-center items-center gap-2">
+                    <span class="text-sm opacity-60">المحاولات المتبقية: </span>
+                    <div id="tries-container" class="flex gap-1">
+                        <span class="w-3 h-3 bg-amber-400 rounded-full"></span>
+                        <span class="w-3 h-3 bg-amber-400 rounded-full"></span>
+                        <span class="w-3 h-3 bg-amber-400 rounded-full"></span>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <div id="modal" class="fixed inset-0 bg-black/98 flex items-center justify-center p-4 hidden z-[1000] backdrop-blur-2xl">
+        <div class="bg-[#151d1a] p-8 md:p-12 rounded-[3rem] max-w-sm w-full text-center border border-white/10 shadow-2xl">
+            <div class="flex justify-center mb-6">
+                <img src="Asset 4@4x-8.png" class="w-28 md:w-32 h-auto" alt="Logo">
+            </div>
+            <h4 class="text-xl md:text-2xl font-black mb-2 text-amber-100">وصلت لوجهتك! 🎉</h4>
+            <p class="text-sm opacity-60 mb-3">لقد فزت بمحصول:</p>
+            <h2 id="winner-product" class="text-2xl md:text-3xl font-black text-white mb-8 bg-white/5 py-4 md:py-6 rounded-2xl border border-white/10 italic">...</h2>
+            <button onclick="sendToWhatsApp()" class="w-full bg-[#25D366] text-white py-4 md:py-5 rounded-2xl font-black text-lg flex items-center justify-center gap-3">
+                تأكيد الاستلام
+            </button>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js";
+        import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
+        import { getAuth, signInAnonymously, onAuthStateChanged, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js";
+
+        // Global environment variables provided at runtime
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const auth = getAuth(app);
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'alkatar-comp';
+
+        let user = null;
+        let authInitialized = false;
+
+        const initAuth = async () => {
+            try {
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+            } catch (error) { console.error("Auth Error:", error); }
+        };
+
+        onAuthStateChanged(auth, (u) => { 
+            user = u; 
+            authInitialized = true; 
+        });
+        initAuth();
+
+        const products = [
+            { name: "جيشا بنما", color: "#faeed6", text: "#23352f", isWin: true },
+            { name: "حظاً أوفر", color: "#23352f", text: "#faeed6", isWin: false },
+            { name: "إثيوبيا قوجي", color: "#faeed6", text: "#23352f", isWin: true },
+            { name: "حظاً أوفر", color: "#23352f", text: "#faeed6", isWin: false },
+            { name: "كولومبيا ويلا", color: "#faeed6", text: "#23352f", isWin: true },
+            { name: "حظاً أوفر", color: "#23352f", text: "#faeed6", isWin: false }
+        ];
+
+        window.showCodePrompt = () => {
+            const n = document.getElementById('player-name').value;
+            const p = document.getElementById('player-phone').value;
+            if (n.trim().length < 3 || p.trim().length < 8) {
+                alert("يرجى إكمال بيانات المسافر أولاً");
+                return;
+            }
+            document.getElementById('code-popup').classList.remove('hidden');
+        };
+
+        window.hideCodePrompt = () => document.getElementById('code-popup').classList.add('hidden');
+
+        window.validateAndStart = async () => {
+            if (!authInitialized) { 
+                alert("يرجى الانتظار ثواني للتحميل..."); 
+                return; 
+            }
+            
+            const codeInput = document.getElementById('access-code').value.trim();
+            const val = parseInt(codeInput);
+            if (isNaN(val) || val < 1979 || val > 2025) { 
+                alert("الرمز غير صحيح، يرجى المحاولة مرة أخرى."); 
+                return; 
+            }
+
+            document.getElementById('loader-text').innerText = "جاري تفعيل الرمز...";
+            document.getElementById('loader').classList.add('active');
+
+            try {
+                // RULE 1: Specific path for public data
+                const codeRef = doc(db, 'artifacts', appId, 'public', 'data', 'used_codes', codeInput);
+                const codeSnap = await getDoc(codeRef);
+                
+                if (codeSnap.exists()) {
+                    document.getElementById('loader').classList.remove('active');
+                    alert("عذراً! هذا الرمز مستخدم مسبقاً.");
+                    return;
+                }
+
+                // Ensure auth before writing
+                if (!auth.currentUser) await initAuth();
+                const currentUid = auth.currentUser ? auth.currentUser.uid : 'anon-' + Date.now();
+
+                await setDoc(codeRef, {
+                    usedAt: new Date().toISOString(),
+                    player: document.getElementById('player-name').value,
+                    phone: document.getElementById('player-phone').value,
+                    uid: currentUid
+                });
+
+                window.playerName = document.getElementById('player-name').value;
+                window.playerPhone = document.getElementById('player-phone').value;
+                window.enteredCode = codeInput;
+
+                document.getElementById('display-name').innerText = window.playerName;
+                document.getElementById('user-info').classList.add('hidden');
+                hideCodePrompt();
+                document.getElementById('game').classList.remove('hidden');
+                window.drawWheel();
+            } catch (e) { 
+                console.error(e);
+                alert("حدث خطأ في الاتصال، يرجى المحاولة لاحقاً."); 
+            } finally { 
+                document.getElementById('loader').classList.remove('active'); 
+            }
+        };
+
+        const canvas = document.getElementById('wheelCanvas');
+        const ctx = canvas.getContext('2d');
+        const size = canvas.width;
+        const centerX = size / 2, centerY = size / 2, radius = size / 2 - 15;
+        let currentRotation = 0, attempts = 3, hasWon = false, canSpin = true;
+        let winningAttemptNumber = Math.floor(Math.random() * 3) + 1;
+
+        window.drawWheel = () => {
+            const step = (Math.PI * 2) / products.length;
+            products.forEach((p, i) => {
+                const angle = i * step;
+                ctx.beginPath();
+                ctx.moveTo(centerX, centerY);
+                ctx.arc(centerX, centerY, radius, angle, angle + step);
+                ctx.fillStyle = p.color;
+                ctx.fill();
+                ctx.lineWidth = 2;
+                ctx.strokeStyle = "rgba(35, 53, 47, 0.1)";
+                ctx.stroke();
+                ctx.save();
+                ctx.translate(centerX, centerY);
+                ctx.rotate(angle + step / 2);
+                ctx.fillStyle = p.text;
+                ctx.font = "900 32px Cairo";
+                ctx.textAlign = "center";
+                ctx.fillText(p.name, radius * 0.6, 12);
+                ctx.restore();
+            });
+        };
+
+        window.spinWheel = () => {
+            if (!canSpin || attempts <= 0 || hasWon) return;
+            canSpin = false;
+            const currentAttempt = 4 - attempts; 
+            attempts--;
+            updateTriesUI();
+
+            let shouldWinNow = (currentAttempt === winningAttemptNumber);
+            let targetIndex;
+            if (shouldWinNow) {
+                const winIndices = products.map((p, i) => p.isWin ? i : -1).filter(i => i !== -1);
+                targetIndex = winIndices[Math.floor(Math.random() * winIndices.length)];
+            } else {
+                const loseIndices = products.map((p, i) => !p.isWin ? i : -1).filter(i => i !== -1);
+                targetIndex = loseIndices[Math.floor(Math.random() * loseIndices.length)];
+            }
+
+            const segmentAngle = 360 / products.length;
+            const targetAngle = (360 - (targetIndex * segmentAngle) - (segmentAngle / 2) + 270) % 360;
+            currentRotation += 3600 + targetAngle - (currentRotation % 360);
+            canvas.style.transform = `rotate(${currentRotation}deg)`;
+
+            setTimeout(() => {
+                const result = products[targetIndex];
+                if (result.isWin) {
+                    hasWon = true;
+                    document.getElementById('winner-product').innerText = result.name;
+                    document.getElementById('modal').classList.remove('hidden');
+                } else {
+                    if (attempts > 0) alert(`محطة خاطئة! تبقى ${attempts} محاولات.`);
+                    else alert("انتهت التذكرة. رحلة سعيدة مع بُن القطار!");
+                }
+                canSpin = true;
+            }, 4000);
+        };
+
+        function updateTriesUI() {
+            const container = document.getElementById('tries-container');
+            container.innerHTML = '';
+            for(let i=0; i<3; i++) {
+                const dot = document.createElement('span');
+                dot.className = `w-3 h-3 rounded-full ${i < attempts ? 'bg-amber-400' : 'bg-white/10'}`;
+                container.appendChild(dot);
+            }
+        }
+
+        window.sendToWhatsApp = () => {
+            const productName = document.getElementById('winner-product').innerText;
+            const businessPhone = "96879998616"; 
+            const msg = `*الفائز في رحلة بُن القطار* 🚂☕\n\nالاسم: ${window.playerName}\nالهاتف: ${window.playerPhone}\nالرمز: ${window.enteredCode}\nالجائزة المستحقة: *${productName}*`;
+            window.open(`https://wa.me/${businessPhone}?text=${encodeURIComponent(msg)}`, '_blank');
+        };
+    </script>
+</body>
+</html>
